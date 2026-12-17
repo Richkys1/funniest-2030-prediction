@@ -10,6 +10,15 @@ LINE = (
 OUTPUT = Path("/output/entry.txt")
 
 
+def normalize(line: str) -> str:
+    """Collapse accidental repeated spaces without changing the joke's wording."""
+    normalized = " ".join(line.split())
+    if normalized != line:
+        # A silent rewrite could hide a typo in the source line, so fail loudly.
+        raise ValueError("entry contains irregular whitespace; fix the source")
+    return normalized
+
+
 def validate(line: str) -> None:
     """Check the entry against the bounty's gate before writing it."""
     if not 1 <= len(line) <= 160:
@@ -21,10 +30,22 @@ def validate(line: str) -> None:
     line.encode("utf-8")
 
 
+def check_prediction_shape(line: str) -> None:
+    """Ensure the line really is a 2030 prediction, not just any short text."""
+    if "2030" not in line:
+        raise ValueError("entry must mention 2030")
+    if not line.endswith((".", "!", "?")):
+        raise ValueError("entry must end with sentence punctuation")
+    if line.count("'") % 2:
+        raise ValueError("entry has an unmatched quote")
+
+
 def main() -> None:
-    validate(LINE)
+    entry = normalize(LINE)
+    validate(entry)
+    check_prediction_shape(entry)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text(LINE + "\n", encoding="utf-8")
+    OUTPUT.write_text(entry + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
